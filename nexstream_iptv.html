@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexStream — IPTV Premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#04080f;
+  --bg2:#060c16;
+  --gold:#c9a84c;
+  --gold2:#e8c96a;
+  --gold3:#f5e0a0;
+  --gold-dark:#8a6a1f;
+  --blue:#0d4f9e;
+  --blue2:#1a6fd4;
+  --blue3:#3a8fff;
+  --blue-dark:#072a5a;
+  --white:#f9f6ef;
+  --muted:rgba(249,246,239,0.55);
+  --glass:rgba(6,12,22,0.65);
+  --gb:rgba(201,168,76,0.18);
+  --gb2:rgba(13,79,158,0.22);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{background:var(--bg);color:var(--white);font-family:'Outfit',sans-serif;font-weight:300;overflow-x:hidden;cursor:none}
+
+/* CURSOR */
+#cur{position:fixed;width:6px;height:6px;background:var(--gold2);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 8px var(--gold2),0 0 16px rgba(232,201,106,0.5);transition:transform 0.08s}
+#cur-r{position:fixed;width:30px;height:30px;border:1px solid rgba(201,168,76,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all 0.15s ease}
+
+/* CANVAS */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:800;padding:1.2rem 4rem;display:flex;align-items:center;justify-content:space-between;transition:background 0.5s}
+nav.s{background:rgba(4,8,15,0.92);backdrop-filter:blur(24px);border-bottom:0.5px solid rgba(201,168,76,0.12)}
+.logo{font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;letter-spacing:0.06em;background:linear-gradient(120deg,var(--gold3) 0%,var(--gold2) 50%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-l{display:flex;gap:2.8rem;list-style:none}
+.nav-l a{font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;color:rgba(249,246,239,0.5);text-decoration:none;transition:color 0.3s}
+.nav-l a:hover{color:var(--gold2)}
+.nav-btn{padding:0.5rem 1.6rem;border:0.5px solid rgba(201,168,76,0.5);border-radius:2px;font-size:0.72rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold2);text-decoration:none;background:rgba(201,168,76,0.06);transition:all 0.3s;font-family:'Outfit',sans-serif}
+.nav-btn:hover{background:rgba(201,168,76,0.14);box-shadow:0 0 20px rgba(201,168,76,0.2)}
+
+/* HERO */
+#hero{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 4rem}
+.hero-bg{position:absolute;inset:0;z-index:0}
+/* Cinematic fake film backdrop */
+.hero-bg::before{content:'';position:absolute;inset:0;background:
+  radial-gradient(ellipse 80% 60% at 60% 40%,rgba(13,79,158,0.22) 0%,transparent 60%),
+  radial-gradient(ellipse 50% 50% at 20% 70%,rgba(201,168,76,0.1) 0%,transparent 55%),
+  radial-gradient(ellipse 40% 40% at 80% 80%,rgba(13,79,158,0.15) 0%,transparent 50%),
+  linear-gradient(180deg,rgba(4,8,15,0.3) 0%,rgba(4,8,15,0.0) 40%,rgba(4,8,15,0.7) 80%,rgba(4,8,15,1) 100%)}
+.hero-bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(201,168,76,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,0.04) 1px,transparent 1px);background-size:80px 80px}
+/* Film strip decoration */
+.film-strip{position:absolute;right:0;top:0;bottom:0;width:420px;display:flex;flex-direction:column;gap:6px;overflow:hidden;opacity:0.4;z-index:0}
+.film-cell{width:100%;flex:1;border:1.5px solid rgba(201,168,76,0.15);border-right:none;position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(6,12,22,0.8),rgba(10,20,40,0.6))}
+.film-cell::before,.film-cell::after{content:'';position:absolute;width:14px;height:20px;background:rgba(4,8,15,0.8);border:1px solid rgba(201,168,76,0.1);border-radius:2px;top:50%;transform:translateY(-50%)}
+.film-cell::before{left:6px}
+.film-cell::after{right:6px}
+.fc-content{position:absolute;inset:20px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0.3rem}
+.fc-genre{font-size:0.55rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);font-weight:500}
+.fc-title{font-family:'Cormorant Garamond',serif;font-size:0.85rem;color:var(--white);text-align:center;font-weight:500}
+/* Scanning light */
+.film-scan{position:absolute;left:0;right:0;height:2px;background:linear-gradient(to right,transparent,rgba(201,168,76,0.6),transparent);animation:scan 6s linear infinite;pointer-events:none;z-index:1}
+@keyframes scan{from{top:-2px}to{top:100%}}
+
+.hero-inner{position:relative;z-index:2;max-width:640px}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:0.6rem;margin-bottom:2rem}
+.eyebrow-line{width:32px;height:0.5px;background:linear-gradient(to right,var(--gold),transparent)}
+.eyebrow-text{font-size:0.68rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);font-weight:400}
+h1.hero-h{font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,5.5vw,4.8rem);font-weight:300;line-height:1.1;letter-spacing:-0.01em;margin-bottom:1.6rem}
+h1.hero-h strong{font-weight:600;background:linear-gradient(110deg,var(--gold3),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block}
+.hero-sub{font-size:1rem;color:var(--muted);line-height:1.8;margin-bottom:3rem;font-weight:300;max-width:480px}
+.hero-btns{display:flex;gap:1rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:0.5rem;padding:0.8rem 2rem;font-size:0.78rem;font-weight:400;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;transition:all 0.35s;font-family:'Outfit',sans-serif;cursor:pointer}
+.btn-gold{background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold2));color:#04080f;border:none;box-shadow:0 4px 24px rgba(201,168,76,0.3)}
+.btn-gold:hover{box-shadow:0 6px 36px rgba(201,168,76,0.5);transform:translateY(-2px)}
+.btn-outline-gold{background:transparent;border:0.5px solid rgba(201,168,76,0.45);color:var(--gold2)}
+.btn-outline-gold:hover{background:rgba(201,168,76,0.08);box-shadow:0 0 20px rgba(201,168,76,0.2);transform:translateY(-2px)}
+.btn-wa{background:rgba(37,211,102,0.1);border:0.5px solid rgba(37,211,102,0.35);color:#4ade80}
+.btn-wa:hover{background:rgba(37,211,102,0.18);transform:translateY(-2px)}
+
+/* SECTION COMMON */
+section{position:relative;z-index:1}
+.s-tag{display:inline-flex;align-items:center;gap:0.6rem;margin-bottom:1.4rem}
+.s-tag-line{width:24px;height:0.5px;background:var(--gold)}
+.s-tag-text{font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);font-weight:400}
+h2.s-h{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,3.5vw,3rem);font-weight:300;line-height:1.2;letter-spacing:0.01em;margin-bottom:1rem}
+h2.s-h em{font-style:normal;font-weight:600;color:var(--gold2)}
+.s-desc{font-size:0.9rem;color:var(--muted);line-height:1.85;font-weight:300}
+.divider{width:100%;height:0.5px;background:linear-gradient(to right,transparent,rgba(201,168,76,0.2),rgba(26,111,212,0.2),transparent)}
+
+/* CONTENT SHOWCASE */
+#showcase{padding:6rem 4rem}
+.showcase-head{text-align:center;margin-bottom:4rem}
+.showcase-head .s-tag{justify-content:center}
+.showcase-head .s-desc{max-width:500px;margin:0 auto}
+
+/* CATALOG ROWS */
+.catalog-section{margin-bottom:3.5rem}
+.catalog-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;padding-bottom:0.6rem;border-bottom:0.5px solid rgba(201,168,76,0.1)}
+.catalog-label h3{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:500;letter-spacing:0.05em;color:var(--gold3)}
+.catalog-label span{font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);cursor:pointer;transition:color 0.3s}
+.catalog-label span:hover{color:var(--gold2)}
+.catalog-row{display:flex;gap:1rem;overflow-x:auto;padding-bottom:0.8rem;scrollbar-width:none}
+.catalog-row::-webkit-scrollbar{display:none}
+
+/* POSTER CARDS */
+.poster{flex:0 0 160px;border-radius:4px;overflow:hidden;position:relative;cursor:pointer;transition:transform 0.35s,box-shadow 0.35s;border:0.5px solid rgba(201,168,76,0.08)}
+.poster:hover{transform:scale(1.06) translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,0.7),0 0 0 1px rgba(201,168,76,0.3)}
+.poster-img{width:100%;aspect-ratio:2/3;background:var(--poster-bg,#0a1428);display:flex;align-items:flex-end;position:relative;overflow:hidden}
+.poster-art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.poster-gradient{position:absolute;bottom:0;left:0;right:0;height:70%;background:linear-gradient(to top,rgba(4,8,15,0.95) 0%,rgba(4,8,15,0.5) 50%,transparent 100%)}
+.poster-info{position:relative;z-index:1;padding:0.6rem}
+.poster-genre{font-size:0.52rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold);margin-bottom:0.2rem}
+.poster-title{font-family:'Cormorant Garamond',serif;font-size:0.82rem;font-weight:500;color:var(--white);line-height:1.3}
+.poster-year{font-size:0.55rem;color:rgba(249,246,239,0.4);margin-top:0.15rem}
+.poster-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);width:38px;height:38px;background:rgba(201,168,76,0.9);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all 0.3s;z-index:2}
+.poster:hover .poster-play{transform:translate(-50%,-50%) scale(1)}
+.poster-play::after{content:'';width:0;height:0;border-style:solid;border-width:8px 0 8px 14px;border-color:transparent transparent transparent #04080f;margin-left:2px}
+.poster-rating{position:absolute;top:0.5rem;right:0.5rem;background:rgba(201,168,76,0.9);color:#04080f;font-size:0.55rem;font-weight:600;padding:0.15rem 0.4rem;border-radius:2px;z-index:2;letter-spacing:0.05em}
+
+/* CHANNEL PILLS */
+.channel-row{display:flex;gap:0.7rem;flex-wrap:wrap;margin-top:1rem}
+.channel{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;background:rgba(6,12,22,0.7);border:0.5px solid rgba(201,168,76,0.12);border-radius:2px;transition:all 0.3s;cursor:pointer}
+.channel:hover{border-color:rgba(201,168,76,0.35);background:rgba(201,168,76,0.06)}
+.ch-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.ch-name{font-size:0.72rem;letter-spacing:0.06em;color:rgba(249,246,239,0.7);font-weight:400}
+.ch-live{font-size:0.55rem;letter-spacing:0.14em;text-transform:uppercase;color:#ff4444;margin-left:auto}
+
+/* BENEFITS */
+#benefits{padding:7rem 4rem;background:linear-gradient(180deg,transparent,rgba(6,12,22,0.5),transparent)}
+.benefits-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center}
+.benefits-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.b-card{padding:1.6rem;background:rgba(6,12,22,0.6);border:0.5px solid rgba(201,168,76,0.1);border-radius:3px;transition:all 0.4s;position:relative;overflow:hidden}
+.b-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,rgba(201,168,76,0.4),transparent);opacity:0;transition:opacity 0.4s}
+.b-card:hover{border-color:rgba(201,168,76,0.25);transform:translateY(-3px)}
+.b-card:hover::before{opacity:1}
+.b-icon{font-size:1.4rem;margin-bottom:0.8rem}
+.b-card h3{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:500;color:var(--gold3);margin-bottom:0.4rem;letter-spacing:0.03em}
+.b-card p{font-size:0.78rem;color:var(--muted);line-height:1.65}
+
+/* DEVICES */
+#devices{padding:7rem 4rem}
+.devices-inner{max-width:1200px;margin:0 auto;text-align:center}
+.devices-inner .s-tag{justify-content:center}
+.devices-inner .s-desc{max-width:500px;margin:0 auto 3.5rem}
+.devices-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5rem;max-width:900px;margin:0 auto}
+.dev-card{padding:1.8rem 1rem;background:rgba(6,12,22,0.5);border:0.5px solid rgba(201,168,76,0.1);border-radius:3px;text-align:center;transition:all 0.4s;cursor:default}
+.dev-card:hover{border-color:rgba(201,168,76,0.3);background:rgba(201,168,76,0.04);transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,0.4)}
+.dev-card-ico{font-size:2rem;margin-bottom:0.8rem;display:block}
+.dev-card h4{font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold3);margin-bottom:0.3rem}
+.dev-card p{font-size:0.68rem;color:var(--muted)}
+
+/* TESTIMONIALS */
+#testimonials{padding:7rem 4rem}
+.test-inner{max-width:1100px;margin:0 auto}
+.test-head{text-align:center;margin-bottom:4rem}
+.test-head .s-tag{justify-content:center}
+.test-head .s-desc{max-width:500px;margin:0 auto}
+.test-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.t-card{padding:2rem;background:rgba(6,12,22,0.5);border:0.5px solid rgba(201,168,76,0.1);border-radius:3px;position:relative;transition:all 0.4s}
+.t-card::after{content:'\201C';font-family:'Cormorant Garamond',serif;font-size:5rem;color:rgba(201,168,76,0.08);position:absolute;top:-0.5rem;left:1.5rem;line-height:1;pointer-events:none}
+.t-card:hover{border-color:rgba(201,168,76,0.2);transform:translateY(-3px)}
+.t-stars{display:flex;gap:0.2rem;margin-bottom:1rem}
+.star{color:var(--gold);font-size:0.75rem}
+.t-text{font-size:0.85rem;color:rgba(249,246,239,0.7);line-height:1.8;margin-bottom:1.5rem;font-style:italic;font-weight:300}
+.t-author{display:flex;align-items:center;gap:0.8rem}
+.t-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--blue-dark),var(--blue));border:0.5px solid rgba(201,168,76,0.25);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:0.95rem;font-weight:600;color:var(--gold2)}
+.t-name{font-size:0.82rem;font-weight:500;color:var(--white)}
+.t-info{font-size:0.65rem;color:var(--muted);margin-top:0.1rem}
+
+/* STATUS */
+#status{padding:5rem 4rem;background:linear-gradient(180deg,transparent,rgba(13,79,158,0.06),transparent)}
+.status-box{max-width:900px;margin:0 auto;background:rgba(6,12,22,0.7);border:0.5px solid rgba(201,168,76,0.15);border-radius:4px;padding:2.5rem;backdrop-filter:blur(20px)}
+.status-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:0.5px solid rgba(201,168,76,0.08)}
+.status-title-t{font-family:'Cormorant Garamond',serif;font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;color:rgba(249,246,239,0.35)}
+.live-pill{display:flex;align-items:center;gap:0.4rem;font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;color:#4ade80}
+.live-d{width:5px;height:5px;background:#4ade80;border-radius:50%;box-shadow:0 0 6px #4ade80;animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+.status-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;margin-bottom:2rem}
+.sn-val{font-family:'Cormorant Garamond',serif;font-size:2.2rem;font-weight:300;background:linear-gradient(120deg,var(--gold3),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.sn-lbl{font-size:0.62rem;letter-spacing:0.14em;text-transform:uppercase;color:rgba(249,246,239,0.35);margin-top:0.35rem}
+.sbars{display:flex;flex-direction:column;gap:0.9rem}
+.sbar-row{display:flex;flex-direction:column;gap:0.35rem}
+.sbar-lbl{display:flex;justify-content:space-between;font-size:0.68rem;color:rgba(249,246,239,0.45)}
+.sbar-lbl span:last-child{color:var(--gold)}
+.sbar-track{height:2px;background:rgba(249,246,239,0.06);border-radius:1px;overflow:hidden}
+.sbar-fill{height:100%;border-radius:1px;background:linear-gradient(to right,var(--blue2),var(--gold))}
+
+/* CTA */
+#cta-sec{padding:8rem 4rem;text-align:center}
+.cta-box{max-width:720px;margin:0 auto;position:relative}
+.cta-box::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:1px;height:60px;background:linear-gradient(to bottom,transparent,rgba(201,168,76,0.4))}
+.cta-box h2{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3.2rem);font-weight:300;line-height:1.2;margin-bottom:1.2rem;letter-spacing:0.02em}
+.cta-box h2 em{font-style:normal;font-weight:600;color:var(--gold2)}
+.cta-box p{font-size:0.9rem;color:var(--muted);margin-bottom:2.8rem;line-height:1.8}
+.cta-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+
+/* FOOTER */
+footer{padding:4rem;border-top:0.5px solid rgba(201,168,76,0.1);position:relative;z-index:1}
+.footer-top{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:3rem;margin-bottom:3rem}
+.f-logo{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:600;background:linear-gradient(120deg,var(--gold3),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;margin-bottom:0.8rem}
+.f-desc{font-size:0.78rem;color:rgba(249,246,239,0.35);line-height:1.75;max-width:220px}
+.f-social{display:flex;gap:0.6rem;margin-top:1.2rem}
+.f-soc{width:34px;height:34px;background:rgba(201,168,76,0.06);border:0.5px solid rgba(201,168,76,0.18);border-radius:2px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:0.8rem;color:var(--gold);transition:all 0.3s}
+.f-soc:hover{background:rgba(201,168,76,0.14);box-shadow:0 0 12px rgba(201,168,76,0.2)}
+.f-col h4{font-size:0.62rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(249,246,239,0.25);margin-bottom:1.2rem}
+.f-col a{display:block;font-size:0.78rem;color:rgba(249,246,239,0.45);text-decoration:none;margin-bottom:0.55rem;transition:color 0.3s}
+.f-col a:hover{color:var(--gold2)}
+.footer-bottom{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding-top:2rem;border-top:0.5px solid rgba(201,168,76,0.06)}
+.f-copy{font-size:0.68rem;color:rgba(249,246,239,0.2);letter-spacing:0.06em}
+.back-top{width:34px;height:34px;background:rgba(201,168,76,0.06);border:0.5px solid rgba(201,168,76,0.18);border-radius:2px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);transition:all 0.3s;font-size:0.8rem}
+.back-top:hover{background:rgba(201,168,76,0.14)}
+
+/* FLOATING */
+#float-wrap{position:fixed;bottom:1.8rem;right:1.8rem;z-index:700;display:flex;flex-direction:column;align-items:flex-end;gap:0.7rem}
+.float-wa{display:flex;align-items:center;gap:0.6rem;padding:0.6rem 1.2rem;background:rgba(4,8,15,0.85);border:0.5px solid rgba(37,211,102,0.35);border-radius:2px;text-decoration:none;color:#4ade80;font-size:0.72rem;font-weight:400;letter-spacing:0.1em;text-transform:uppercase;transition:all 0.3s;backdrop-filter:blur(16px);animation:gPulse 3s ease-in-out infinite}
+.float-wa:hover{background:rgba(37,211,102,0.12);box-shadow:0 4px 20px rgba(37,211,102,0.2);transform:translateY(-2px)}
+.float-ig{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;background:rgba(4,8,15,0.85);border:0.5px solid rgba(201,168,76,0.2);border-radius:2px;text-decoration:none;color:var(--gold);font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;transition:all 0.3s;backdrop-filter:blur(16px)}
+.float-ig:hover{background:rgba(201,168,76,0.08);transform:translateY(-2px)}
+@keyframes gPulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}50%{box-shadow:0 0 0 5px rgba(74,222,128,0.07)}}
+#ctrl-canvas{width:86px;height:86px;border-radius:3px;cursor:grab;filter:drop-shadow(0 4px 20px rgba(201,168,76,0.25))}
+#ctrl-canvas:active{cursor:grabbing}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.9s,transform 0.9s}
+.reveal.visible{opacity:1;transform:none}
+.reveal-l{opacity:0;transform:translateX(-28px);transition:opacity 0.9s,transform 0.9s}
+.reveal-l.visible{opacity:1;transform:none}
+.reveal-r{opacity:0;transform:translateX(28px);transition:opacity 0.9s,transform 0.9s}
+.reveal-r.visible{opacity:1;transform:none}
+.stag>*{opacity:0;transform:translateY(16px);transition:opacity 0.6s,transform 0.6s}
+.stag.visible>*:nth-child(1){opacity:1;transform:none;transition-delay:0.05s}
+.stag.visible>*:nth-child(2){opacity:1;transform:none;transition-delay:0.12s}
+.stag.visible>*:nth-child(3){opacity:1;transform:none;transition-delay:0.19s}
+.stag.visible>*:nth-child(4){opacity:1;transform:none;transition-delay:0.26s}
+.stag.visible>*:nth-child(5){opacity:1;transform:none;transition-delay:0.33s}
+.stag.visible>*:nth-child(6){opacity:1;transform:none;transition-delay:0.40s}
+.stag.visible>*:nth-child(7){opacity:1;transform:none;transition-delay:0.47s}
+.stag.visible>*:nth-child(8){opacity:1;transform:none;transition-delay:0.54s}
+
+@media(max-width:900px){
+  nav{padding:1rem 1.5rem}.nav-l{display:none}
+  #hero{padding:6rem 1.5rem 3rem}.film-strip{display:none}
+  #showcase{padding:4rem 1.5rem}
+  .poster{flex:0 0 130px}
+  #benefits{padding:5rem 1.5rem}.benefits-inner{grid-template-columns:1fr;gap:3rem}.benefits-grid{grid-template-columns:1fr 1fr}
+  #devices{padding:5rem 1.5rem}.devices-grid{grid-template-columns:1fr 1fr}
+  #testimonials{padding:5rem 1.5rem}.test-grid{grid-template-columns:1fr}
+  #status{padding:4rem 1.5rem}.status-nums{grid-template-columns:1fr 1fr}
+  footer{padding:3rem 1.5rem}.footer-top{grid-template-columns:1fr 1fr;gap:2rem}
+  .footer-bottom{flex-direction:column;gap:1rem}
+  #cta-sec{padding:5rem 1.5rem}
+}
+</style>
+</head>
+<body>
+<div id="cur"></div><div id="cur-r"></div>
+<canvas id="bg-canvas"></canvas>
+
+<nav id="nav">
+  <div class="logo">NexStream</div>
+  <ul class="nav-l">
+    <li><a href="#showcase">Catálogo</a></li>
+    <li><a href="#benefits">Recursos</a></li>
+    <li><a href="#devices">Dispositivos</a></li>
+    <li><a href="#testimonials">Depoimentos</a></li>
+  </ul>
+  <a href="https://wa.me/5511999615362?text=Quero+meu+teste+gr%C3%A1tis+NexStream!" target="_blank" class="nav-btn">Teste Grátis</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg">
+    <div class="hero-bg-grid"></div>
+    <div class="film-strip">
+      <div class="film-scan"></div>
+      <div class="film-cell"><div class="fc-content"><div class="fc-genre">Ação · 4K</div><div class="fc-title">Missão<br>Impossível</div></div></div>
+      <div class="film-cell"><div class="fc-content"><div class="fc-genre">Drama · HD</div><div class="fc-title">Succession<br>Season 4</div></div></div>
+      <div class="film-cell"><div class="fc-content"><div class="fc-genre">Futebol · Ao Vivo</div><div class="fc-title">ESPN<br>Brasil HD</div></div></div>
+      <div class="film-cell"><div class="fc-content"><div class="fc-genre">Sci-Fi · 4K</div><div class="fc-title">Duna<br>Parte 2</div></div></div>
+      <div class="film-cell"><div class="fc-content"><div class="fc-genre">Série · 4K</div><div class="fc-title">The Last<br>of Us</div></div></div>
+    </div>
+  </div>
+  <div class="hero-inner">
+    <div class="hero-eyebrow"><div class="eyebrow-line"></div><span class="eyebrow-text">IPTV Premium · 4K Ultra HD</span><div class="eyebrow-line" style="background:linear-gradient(to left,var(--gold),transparent)"></div></div>
+    <h1 class="hero-h">O IPTV premium que <strong>transforma sua experiência.</strong></h1>
+    <p class="hero-sub">Canais ao vivo, filmes, séries e qualidade 4K em uma plataforma moderna, estável e sofisticada. Tudo em um único acesso.</p>
+    <div class="hero-btns">
+      <a href="https://wa.me/5511999615362?text=Quero+meu+teste+gr%C3%A1tis!" target="_blank" class="btn btn-gold">▶ Teste Grátis</a>
+      <a href="https://wa.me/5511999615362" target="_blank" class="btn btn-wa">💬 Falar com o Luiz</a>
+      <a href="https://www.instagram.com/luiz4682henrique" target="_blank" class="btn btn-outline-gold">📸 Instagram</a>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONTENT SHOWCASE -->
+<section id="showcase">
+  <div class="showcase-head reveal">
+    <div class="s-tag"><div class="s-tag-line"></div><span class="s-tag-text">Catálogo Completo</span></div>
+    <h2 class="s-h">Tudo que você ama, <em>em um só lugar.</em></h2>
+    <p class="s-desc">Filmes de estreia, séries exclusivas, esportes ao vivo e os maiores canais do Brasil e do mundo — tudo em 4K.</p>
+  </div>
+
+  <!-- FILMES LANÇAMENTOS -->
+  <div class="catalog-section reveal">
+    <div class="catalog-label">
+      <h3>🎬 Lançamentos em Alta</h3>
+      <span>Ver todos</span>
+    </div>
+    <div class="catalog-row stag">
+      <div class="poster" style="--poster-bg:#0d1a2e"><div class="poster-img" style="background:linear-gradient(160deg,#0d1a2e,#1a0a2e,#0d2a1a)"><div class="poster-art" style="font-size:3rem;opacity:0.5">🌌</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Sci-Fi · Ação</div><div class="poster-title">Duna: Parte Dois</div><div class="poster-year">2024</div></div></div>
+      <div class="poster" style="--poster-bg:#1a0d0a"><div class="poster-img" style="background:linear-gradient(160deg,#1a0d0a,#2e1a0a,#0a0d1a)"><div class="poster-art" style="font-size:3rem;opacity:0.5">🦅</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Ação · Aventura</div><div class="poster-title">Furiosa</div><div class="poster-year">2024</div></div></div>
+      <div class="poster" style="--poster-bg:#0a1a0d"><div class="poster-img" style="background:linear-gradient(160deg,#0a1a0d,#1a2e0a,#0d1a2e)"><div class="poster-art" style="font-size:3rem;opacity:0.5">👾</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Animação</div><div class="poster-title">Deadpool & Wolverine</div><div class="poster-year">2024</div></div></div>
+      <div class="poster" style="--poster-bg:#1a1a0d"><div class="poster-img" style="background:linear-gradient(160deg,#1a1a0d,#2e2a0a,#0d0d1a)"><div class="poster-art" style="font-size:3rem;opacity:0.5">🤖</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Ficção</div><div class="poster-title">Alien: Romulus</div><div class="poster-year">2024</div></div></div>
+      <div class="poster" style="--poster-bg:#0d0a1a"><div class="poster-img" style="background:linear-gradient(160deg,#0d0a1a,#1a0d2e,#0a1a0d)"><div class="poster-art" style="font-size:3rem;opacity:0.5">🌊</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Drama</div><div class="poster-title">Beetlejuice 2</div><div class="poster-year">2024</div></div></div>
+      <div class="poster" style="--poster-bg:#1a0d1a"><div class="poster-img" style="background:linear-gradient(160deg,#1a0d1a,#2e0a2e,#0a1a1a)"><div class="poster-art" style="font-size:3rem;opacity:0.5">🔥</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">HD</div></div><div class="poster-info"><div class="poster-genre">Terror</div><div class="poster-title">Longlegs</div><div class="poster-year">2024</div></div></div>
+      <div class="poster" style="--poster-bg:#0a0d1a"><div class="poster-img" style="background:linear-gradient(160deg,#0a0d1a,#0a1a2e,#1a0d0a)"><div class="poster-art" style="font-size:3rem;opacity:0.5">⚔️</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Ação</div><div class="poster-title">Gladiador II</div><div class="poster-year">2024</div></div></div>
+    </div>
+  </div>
+
+  <!-- SÉRIES -->
+  <div class="catalog-section reveal">
+    <div class="catalog-label">
+      <h3>📺 Séries em Destaque</h3>
+      <span>Ver todas</span>
+    </div>
+    <div class="catalog-row stag">
+      <div class="poster" style="--poster-bg:#0d1a1a"><div class="poster-img" style="aspect-ratio:16/9;background:linear-gradient(160deg,#0d1a1a,#0a2e1a,#1a0d0a)"><div class="poster-art" style="font-size:2.5rem;opacity:0.5">🧟</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Drama · Pós-Apocalipse</div><div class="poster-title">The Last of Us S2</div><div class="poster-year">2025 · HBO</div></div></div>
+      <div class="poster" style="flex:0 0 200px"><div class="poster-img" style="aspect-ratio:16/9;background:linear-gradient(160deg,#1a0a0a,#2e0a0a,#0a0a1a)"><div class="poster-art" style="font-size:2.5rem;opacity:0.5">👑</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Fantasia</div><div class="poster-title">House of the Dragon S3</div><div class="poster-year">2025 · HBO</div></div></div>
+      <div class="poster" style="flex:0 0 200px"><div class="poster-img" style="aspect-ratio:16/9;background:linear-gradient(160deg,#0a0a1a,#0a1a2e,#1a1a0a)"><div class="poster-art" style="font-size:2.5rem;opacity:0.5">🌀</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Thriller</div><div class="poster-title">Severance S2</div><div class="poster-year">2025 · Apple TV+</div></div></div>
+      <div class="poster" style="flex:0 0 200px"><div class="poster-img" style="aspect-ratio:16/9;background:linear-gradient(160deg,#1a1a0a,#2e2a0a,#0a1a0a)"><div class="poster-art" style="font-size:2.5rem;opacity:0.5">🏯</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Histórico</div><div class="poster-title">Shogun</div><div class="poster-year">2024 · FX</div></div></div>
+      <div class="poster" style="flex:0 0 200px"><div class="poster-img" style="aspect-ratio:16/9;background:linear-gradient(160deg,#0a1a2e,#0d0a2e,#1a0a1a)"><div class="poster-art" style="font-size:2.5rem;opacity:0.5">🚀</div><div class="poster-gradient"></div><div class="poster-play"></div><div class="poster-rating">4K</div></div><div class="poster-info"><div class="poster-genre">Sci-Fi</div><div class="poster-title">For All Mankind S5</div><div class="poster-year">2025 · Apple</div></div></div>
+    </div>
+  </div>
+
+  <!-- CANAIS AO VIVO -->
+  <div class="catalog-section reveal">
+    <div class="catalog-label">
+      <h3>📡 Canais ao Vivo · <span style="color:#ff4444;font-size:0.65rem;letter-spacing:0.14em">● AO VIVO AGORA</span></h3>
+      <span>+8.000 canais</span>
+    </div>
+    <div class="channel-row stag">
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">Globo HD</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">ESPN Brasil HD</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">SporTV HD</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">CNN Brasil</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">HBO HD</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">Discovery 4K</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">TNT HD</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">Fox Sports</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">Telecine 4K</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">BandSports</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">Record HD</span><span class="ch-live">● AO VIVO</span></div>
+      <div class="channel"><span class="ch-dot"></span><span class="ch-name">MultiShow</span><span class="ch-live">● AO VIVO</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- BENEFITS -->
+<section id="benefits">
+  <div class="benefits-inner">
+    <div class="reveal-l">
+      <div class="s-tag"><div class="s-tag-line"></div><span class="s-tag-text">Por que NexStream</span></div>
+      <h2 class="s-h">A plataforma que<br>os outros não<br><em>conseguem entregar.</em></h2>
+      <p class="s-desc" style="margin-top:1rem">Infraestrutura de alto desempenho com servidores dedicados, qualidade 4K real e suporte humano direto.</p>
+      <a href="https://wa.me/5511999615362?text=Quero+saber+mais+sobre+o+NexStream!" target="_blank" class="btn btn-outline-gold" style="margin-top:2rem;display:inline-flex">Solicitar acesso →</a>
+    </div>
+    <div class="benefits-grid stag">
+      <div class="b-card"><div class="b-icon">📡</div><h3>+8.000 Canais</h3><p>Nacionais e internacionais. Esportes, notícias, entretenimento, infantil em HD e 4K.</p></div>
+      <div class="b-card"><div class="b-icon">🎬</div><h3>Filmes & Séries</h3><p>Catálogo vasto com lançamentos diários. Os maiores títulos de todas as plataformas.</p></div>
+      <div class="b-card"><div class="b-icon">🔷</div><h3>4K Real</h3><p>Qualidade Ultra HD nativa, não simulada. Imagem cristalina com áudio Dolby.</p></div>
+      <div class="b-card"><div class="b-icon">⚡</div><h3>Zero Travamentos</h3><p>Servidores de alta disponibilidade. 99.8% de uptime. Streaming fluido sempre.</p></div>
+      <div class="b-card"><div class="b-icon">💬</div><h3>Suporte Direto</h3><p>Atendimento humano via WhatsApp. Sem robô, sem espera.</p></div>
+      <div class="b-card"><div class="b-icon">📱</div><h3>Multi-Device</h3><p>Smart TV, celular, tablet, PC e TV Box. Um acesso, todos os dispositivos.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DEVICES -->
+<section id="devices">
+  <div class="devices-inner reveal">
+    <div class="s-tag"><div class="s-tag-line"></div><span class="s-tag-text">Compatibilidade Total</span></div>
+    <h2 class="s-h">Em qualquer tela, <em>perfeito.</em></h2>
+    <p class="s-desc">Instale em segundos. Configure com ajuda do Luiz. Assista onde quiser.</p>
+    <div class="devices-grid stag">
+      <div class="dev-card"><span class="dev-card-ico">📺</span><h4>Smart TV</h4><p>Samsung, LG, Sony e mais</p></div>
+      <div class="dev-card"><span class="dev-card-ico">📦</span><h4>TV Box</h4><p>Fire Stick, Chromecast</p></div>
+      <div class="dev-card"><span class="dev-card-ico">📱</span><h4>iPhone</h4><p>iOS 14 ou superior</p></div>
+      <div class="dev-card"><span class="dev-card-ico">🤖</span><h4>Android</h4><p>Qualquer versão</p></div>
+      <div class="dev-card"><span class="dev-card-ico">💻</span><h4>PC & Mac</h4><p>Qualquer navegador</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="test-inner">
+    <div class="test-head reveal">
+      <div class="s-tag"><div class="s-tag-line"></div><span class="s-tag-text">Depoimentos</span></div>
+      <h2 class="s-h">Quem assiste, <em>não cancela.</em></h2>
+      <p class="s-desc">Clientes reais. Experiências verificadas. Satisfação garantida.</p>
+    </div>
+    <div class="test-grid stag">
+      <div class="t-card"><div class="t-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><p class="t-text">"Cancelei Netflix, Prime e Globoplay. O NexStream tem tudo isso junto e muito mais. 4K real, futebol ao vivo, séries no dia do lançamento. Valeu demais."</p><div class="t-author"><div class="t-av">R</div><div><div class="t-name">Ricardo Almeida</div><div class="t-info">São Paulo · 8 meses como cliente</div></div></div></div>
+      <div class="t-card"><div class="t-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><p class="t-text">"Já testei vários IPTV. Esse é diferente. Estável de verdade, suporte respondeu em 2 minutos. O Luiz é atencioso e resolve tudo. Recomendo muito."</p><div class="t-author"><div class="t-av">C</div><div><div class="t-name">Carolina Fonseca</div><div class="t-info">Rio de Janeiro · 1 ano como cliente</div></div></div></div>
+      <div class="t-card"><div class="t-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><p class="t-text">"Fiz o teste e assinou no mesmo dia. Imagem 4K absurda na TV e no celular. Campeonatos, filmes, tudo disponível. Melhor investimento do mês."</p><div class="t-author"><div class="t-av">M</div><div><div class="t-name">Marcos Souza</div><div class="t-info">BH · 6 meses como cliente</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- STATUS -->
+<section id="status">
+  <div class="status-box reveal">
+    <div class="status-hdr">
+      <span class="status-title-t">NexStream · Painel de Performance</span>
+      <div class="live-pill"><span class="live-d"></span>Todos os sistemas operacionais</div>
+    </div>
+    <div class="status-nums">
+      <div><div class="sn-val">99.8%</div><div class="sn-lbl">Uptime</div></div>
+      <div><div class="sn-val">4K</div><div class="sn-lbl">Qualidade máx.</div></div>
+      <div><div class="sn-val">8.400+</div><div class="sn-lbl">Canais ativos</div></div>
+      <div><div class="sn-val">24/7</div><div class="sn-lbl">Suporte ativo</div></div>
+    </div>
+    <div class="sbars">
+      <div class="sbar-row"><div class="sbar-lbl"><span>Servidores de Streaming</span><span>99%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:99%"></div></div></div>
+      <div class="sbar-row"><div class="sbar-lbl"><span>Canais ao Vivo HD/4K</span><span>98%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:98%"></div></div></div>
+      <div class="sbar-row"><div class="sbar-lbl"><span>Catálogo VOD</span><span>100%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:100%"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta-sec">
+  <div class="cta-box reveal">
+    <div class="s-tag" style="justify-content:center"><div class="s-tag-line"></div><span class="s-tag-text">Acesso Exclusivo</span><div class="s-tag-line" style="background:linear-gradient(to left,var(--gold),transparent)"></div></div>
+    <h2>Você não vai se <em>arrepender.</em></h2>
+    <p>Experimente o melhor IPTV premium do Brasil. Teste grátis disponível agora. Fale direto com o Luiz no WhatsApp.</p>
+    <div class="cta-btns">
+      <a href="https://wa.me/5511999615362?text=Ol%C3%A1+Luiz%2C+quero+solicitar+meu+acesso+IPTV+premium!" target="_blank" class="btn btn-gold">💬 Falar com o Luiz agora</a>
+      <a href="https://wa.me/5511999615362?text=Quero+meu+teste+gr%C3%A1tis+NexStream!" target="_blank" class="btn btn-outline-gold">▶ Teste Grátis</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div><span class="f-logo">NexStream</span><p class="f-desc">IPTV premium. Canais ao vivo, filmes, séries e 4K. Uma experiência de entretenimento em outro nível.</p><div class="f-social"><a href="https://wa.me/5511999615362" target="_blank" class="f-soc">💬</a><a href="https://www.instagram.com/luiz4682henrique" target="_blank" class="f-soc">📸</a></div></div>
+    <div class="f-col"><h4>IPTV</h4><a href="#">Canais ao Vivo</a><a href="#">Filmes 4K</a><a href="#">Séries</a><a href="#">Esportes HD</a></div>
+    <div class="f-col"><h4>Suporte</h4><a href="https://wa.me/5511999615362" target="_blank">WhatsApp Direto</a><a href="#">Configuração</a><a href="#">Compatibilidade</a><a href="#">Teste Grátis</a></div>
+    <div class="f-col"><h4>Contato</h4><a href="https://wa.me/5511999615362" target="_blank">+55 11 99961-5362</a><a href="https://www.instagram.com/luiz4682henrique" target="_blank">@luiz4682henrique</a><a href="https://wa.me/5511999615362" target="_blank">Fale com o Luiz</a></div>
+  </div>
+  <div class="footer-bottom">
+    <span class="f-copy">© 2025 NexStream IPTV. Todos os direitos reservados.</span>
+    <button class="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+  </div>
+</footer>
+
+<!-- FLOATING -->
+<div id="float-wrap">
+  <a href="https://www.instagram.com/luiz4682henrique" target="_blank" class="float-ig">📸 Instagram</a>
+  <a href="https://wa.me/5511999615362?text=Ol%C3%A1+Luiz%2C+quero+saber+mais+sobre+o+IPTV+premium!" target="_blank" class="float-wa">💬 Fale com o Luiz agora</a>
+  <canvas id="ctrl-canvas" width="86" height="86" title="Controle NexStream 3D"></canvas>
+</div>
+
+<script>
+// CURSOR
+const cur=document.getElementById('cur'),curR=document.getElementById('cur-r');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function ac(){cx+=(mx-cx)*0.12;cy+=(my-cy)*0.12;curR.style.left=cx+'px';curR.style.top=cy+'px';requestAnimationFrame(ac)})();
+document.querySelectorAll('a,button,.poster,.b-card,.t-card,.channel').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{curR.style.width='46px';curR.style.height='46px';curR.style.borderColor='rgba(201,168,76,0.65)'});
+  el.addEventListener('mouseleave',()=>{curR.style.width='30px';curR.style.height='30px';curR.style.borderColor='rgba(201,168,76,0.4)'});
+});
+
+// NAV
+window.addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('s',scrollY>50));
+
+// PARTICLES
+(function(){
+  const c=document.getElementById('bg-canvas'),ctx=c.getContext('2d');
+  let W=c.width=innerWidth,H=c.height=innerHeight;
+  window.addEventListener('resize',()=>{W=c.width=innerWidth;H=c.height=innerHeight});
+  const pts=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.2+.2,o:Math.random()*.3+.05,gold:Math.random()>.5}));
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.gold?`rgba(201,168,76,${p.o})`:`rgba(26,111,212,${p.o})`;ctx.fill();
+    });
+    pts.forEach((a,i)=>pts.slice(i+1).forEach(b=>{
+      const d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<100){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=`rgba(201,168,76,${.05*(1-d/100)})`;ctx.lineWidth=.5;ctx.stroke()}
+    }));
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// THREE.JS CONTROLLER — Gold & Blue
+(function(){
+  if(typeof THREE==='undefined')return;
+  const canvas=document.getElementById('ctrl-canvas');
+  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setSize(86,86);renderer.setPixelRatio(devicePixelRatio);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.1,100);
+  camera.position.set(0,0,3.8);
+
+  const goldMat=new THREE.MeshStandardMaterial({color:0xc9a84c,metalness:0.85,roughness:0.2});
+  const bodyMat=new THREE.MeshStandardMaterial({color:0x06101e,metalness:0.7,roughness:0.3});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x030810,metalness:0.6,roughness:0.4});
+
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.6,.9,.32,3,3,2),bodyMat);
+  body.rotation.x=.2;scene.add(body);
+
+  const geoGrip=new THREE.CylinderGeometry(.22,.28,.5,10);
+  const gL=new THREE.Mesh(geoGrip,darkMat);gL.position.set(-.45,-.52,0);gL.rotation.z=.1;scene.add(gL);
+  const gR=new THREE.Mesh(geoGrip,darkMat);gR.position.set(.45,-.52,0);gR.rotation.z=-.1;scene.add(gR);
+
+  // Gold buttons
+  [[-.28,.1,.18],[-.08,.22,.18],[-.08,-.02,.18],[-.28,-.1,.18]].forEach(p=>{
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.055,14),new THREE.MeshStandardMaterial({color:0xc9a84c,metalness:.8,roughness:.2,emissive:0xc9a84c,emissiveIntensity:.15}));
+    m.position.set(...p);m.rotation.x=Math.PI/2;scene.add(m);
+  });
+
+  // Blue sticks
+  [[ .28,.1,.18],[.48,-.1,.18]].forEach(p=>{
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.04,14),new THREE.MeshStandardMaterial({color:0x0d4f9e,metalness:.6,roughness:.4,emissive:0x1a6fd4,emissiveIntensity:.3}));
+    m.position.set(...p);m.rotation.x=Math.PI/2;scene.add(m);
+  });
+
+  // Gold trim
+  const trimGeo=new THREE.TorusGeometry(.78,.025,8,40);
+  const trim=new THREE.Mesh(trimGeo,goldMat);trim.position.z=.16;trim.rotation.x=.2;scene.add(trim);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x06101e,2));
+  const dl=new THREE.DirectionalLight(0xc9a84c,3);dl.position.set(2,3,4);scene.add(dl);
+  const bl=new THREE.PointLight(0x1a6fd4,2,8);bl.position.set(-2,1,2);scene.add(bl);
+  const gl2=new THREE.PointLight(0xf5e0a0,1.5,5);gl2.position.set(1,1,3);scene.add(gl2);
+
+  let mX=0,mY=0,t=0;
+  document.addEventListener('mousemove',e=>{mX=(e.clientX/innerWidth-.5)*2;mY=(e.clientY/innerHeight-.5)*2});
+  const objs=[body,gL,gR,trim];
+  function animate(){
+    requestAnimationFrame(animate);t+=.01;
+    const fl=Math.sin(t)*.06;
+    const tX=mY*.18+fl,tY=mX*.18+Math.sin(t*.5)*.08;
+    objs.forEach(m=>{m.rotation.x+=(tX-m.rotation.x)*.05;m.rotation.y+=(tY-m.rotation.y)*.05});
+    body.position.y=fl;gL.position.y=-.52+fl;gR.position.y=-.52+fl;
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+// SCROLL REVEAL
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})},{threshold:.1});
+document.querySelectorAll('.reveal,.reveal-l,.reveal-r,.stag').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
